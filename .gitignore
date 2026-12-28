@@ -1,0 +1,11 @@
+# Meson build directory
+/build/
+
+# Downloaded subprojects (the .wrap files stay tracked)
+/subprojects/*/
+
+# clangd index
+/.cache/
+
+# Generated compile database
+/compile_commands.json
