@@ -3,7 +3,7 @@ BUILD_DIR := build
 .PHONY: setup build run test
 
 setup:
-	meson setup $(BUILD_DIR)
+	meson setup --reconfigure $(BUILD_DIR)
 
 build:
 	meson compile -C $(BUILD_DIR)

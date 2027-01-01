@@ -37,6 +37,12 @@ namespace http {
         std::vector<Header> headers;
     };
 
+    struct Response {
+        int status = 200;
+        std::vector<Header> headers;
+        std::string body;
+    };
+
     using RequestLine = std::tuple<Method, std::string, Version>;
 
     class Parser {
