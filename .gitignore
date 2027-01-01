@@ -9,3 +9,6 @@
 
 # Generated compile database
 /compile_commands.json
+
+# vscode settings
+/.vscode/
