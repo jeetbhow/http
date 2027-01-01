@@ -21,6 +21,29 @@ Result<Version> parse_version(std::string_view version) {
     return std::unexpected("Invalid HTTP version");
 }
 
+Result<Request> Parser::parse([[maybe_unused]] std::string_view request) {
+    const auto end_of_request_line = request.find("\r\n");
+    if (end_of_request_line == std::string_view::npos) {
+        return std::unexpected("Invalid request: missing request line");
+    }
+    
+    const auto request_line = request.substr(0, end_of_request_line);
+    request.remove_prefix(end_of_request_line + 2);
+
+    auto request_line_result = parse_request_line(request_line);
+    if (!request_line_result) {
+        return std::unexpected(request_line_result.error());
+    }
+
+    auto headers_result = parse_headers(request);
+    if (!headers_result) {
+        return std::unexpected(headers_result.error());
+    }
+
+    const auto& [method, path, version] = *request_line_result;
+    return Request{method, path, version, *headers_result};
+}
+
 Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
     // Strip the line terminator, if present
     if (request_line.ends_with("\r\n")) {

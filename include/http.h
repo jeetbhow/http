@@ -44,6 +44,8 @@ namespace http {
     public:
         Parser() = default;
 
+        Result<Request> parse(std::string_view request);
+
     private:
         friend class ParserTest;
 
