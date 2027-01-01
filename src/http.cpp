@@ -26,16 +26,16 @@ Result<Request> Parser::parse([[maybe_unused]] std::string_view request) {
     if (end_of_request_line == std::string_view::npos) {
         return std::unexpected("Invalid request: missing request line");
     }
-    
-    const auto request_line = request.substr(0, end_of_request_line);
+
+    const std::string_view request_line = request.substr(0, end_of_request_line);
     request.remove_prefix(end_of_request_line + 2);
 
-    auto request_line_result = parse_request_line(request_line);
+    Result<RequestLine> request_line_result = parse_request_line(request_line);
     if (!request_line_result) {
         return std::unexpected(request_line_result.error());
     }
 
-    auto headers_result = parse_headers(request);
+    Result<std::vector<Header>> headers_result = parse_headers(request);
     if (!headers_result) {
         return std::unexpected(headers_result.error());
     }
@@ -51,21 +51,21 @@ Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
     }
 
     // Split the request line into method, target, and version
-    auto split = request_line | 
+    const std::vector<std::string_view> parts = std::ranges::to<std::vector>(
+        request_line |
         std::views::split(' ') |
-        std::views::transform([](auto part) { return std::string_view(part.begin(), part.end()); });
-        
-        auto parts = std::ranges::to<std::vector>(split);
+        std::views::transform([](auto part) { return std::string_view(part.begin(), part.end()); }));
+
         if (parts.size() != 3 || std::ranges::any_of(parts, std::ranges::empty)) {
             return std::unexpected("Invalid request line");
         }
 
-        auto method = parse_method(parts[0]);
+        Result<Method> method = parse_method(parts[0]);
         if (!method) {
             return std::unexpected(method.error());
         }
 
-        auto version = parse_version(parts[2]);
+        Result<Version> version = parse_version(parts[2]);
         if (!version) {
             return std::unexpected(version.error());
         }
@@ -82,21 +82,21 @@ Result<std::vector<Header>> Parser::parse_headers(std::string_view headers) {
             return std::unexpected("Unterminated header section");
         }
 
-        const auto line = headers.substr(0, end);
+        const std::string_view line = headers.substr(0, end);
         headers.remove_prefix(end + 2);
         if (line.empty()) {
             return result;  // blank line: end of headers
         }
 
         const auto colon = line.find(':');
-        const auto name = line.substr(0, colon);
+        const std::string_view name = line.substr(0, colon);
         if (colon == std::string_view::npos || name.empty() || name.contains(' ') || name.contains('\t')
             || line.find_first_of({"\r\n\0", 3}) != std::string_view::npos) {
             return std::unexpected("Invalid header line");
         }
 
         // Trim spaces and tabs around the value
-        auto value = line.substr(colon + 1);
+        std::string_view value = line.substr(colon + 1);
         value.remove_prefix(std::min(value.find_first_not_of(" \t"), value.size()));
         value.remove_suffix(value.size() - (value.find_last_not_of(" \t") + 1));
 
