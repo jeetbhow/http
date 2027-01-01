@@ -37,8 +37,7 @@ namespace http {
         std::vector<Header> headers;
     };
 
-    using Path = std::string;
-    using RequestLine = std::tuple<Method, Path, Version>;
+    using RequestLine = std::tuple<Method, std::string, Version>;
 
     class Parser {
     public:
@@ -51,8 +50,5 @@ namespace http {
 
         Result<RequestLine> parse_request_line(std::string_view request_line);
         Result<std::vector<Header>> parse_headers(std::string_view headers);
-
-        std::string_view request_;
-        std::size_t idx_ = 0;
     };
 }

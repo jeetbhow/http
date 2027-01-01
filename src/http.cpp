@@ -21,7 +21,7 @@ Result<Version> parse_version(std::string_view version) {
     return std::unexpected("Invalid HTTP version");
 }
 
-Result<Request> Parser::parse([[maybe_unused]] std::string_view request) {
+Result<Request> Parser::parse(std::string_view request) {
     const auto end_of_request_line = request.find("\r\n");
     if (end_of_request_line == std::string_view::npos) {
         return std::unexpected("Invalid request: missing request line");
@@ -40,8 +40,8 @@ Result<Request> Parser::parse([[maybe_unused]] std::string_view request) {
         return std::unexpected(headers_result.error());
     }
 
-    const auto& [method, path, version] = *request_line_result;
-    return Request{method, path, version, *headers_result};
+    const auto& [method, target, version] = *request_line_result;
+    return Request{method, target, version, *headers_result};
 }
 
 Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
@@ -56,21 +56,21 @@ Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
         std::views::split(' ') |
         std::views::transform([](auto part) { return std::string_view(part.begin(), part.end()); }));
 
-        if (parts.size() != 3 || std::ranges::any_of(parts, std::ranges::empty)) {
-            return std::unexpected("Invalid request line");
-        }
+    if (parts.size() != 3 || std::ranges::any_of(parts, std::ranges::empty)) {
+        return std::unexpected("Invalid request line");
+    }
 
-        Result<Method> method = parse_method(parts[0]);
-        if (!method) {
-            return std::unexpected(method.error());
-        }
+    Result<Method> method = parse_method(parts[0]);
+    if (!method) {
+        return std::unexpected(method.error());
+    }
 
-        Result<Version> version = parse_version(parts[2]);
-        if (!version) {
-            return std::unexpected(version.error());
-        }
+    Result<Version> version = parse_version(parts[2]);
+    if (!version) {
+        return std::unexpected(version.error());
+    }
 
-        return RequestLine{*method, std::string(parts[1]), *version};
+    return RequestLine{*method, std::string(parts[1]), *version};
 }
 
 Result<std::vector<Header>> Parser::parse_headers(std::string_view headers) {

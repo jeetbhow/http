@@ -17,13 +17,11 @@ namespace http {
     protected:
         std::expected<RequestLine, std::string> parse_request_line(std::string_view request) {
             Parser parser;
-            parser.request_ = request;
             return parser.parse_request_line(request);
         }
 
         std::expected<std::vector<Header>, std::string> parse_headers(std::string_view headers) {
             Parser parser;
-            parser.request_ = headers;
             return parser.parse_headers(headers);
         }
     };

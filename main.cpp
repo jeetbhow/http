@@ -2,7 +2,7 @@
 #include <string_view>
 #include "http.h"
 
-int main(int argc, char **argv) {
+int main() {
     std::string_view raw_request =
         "GET /search?q=http+parser&page=2 HTTP/1.1\r\n"
         "Host: example.com:8080\r\n"
