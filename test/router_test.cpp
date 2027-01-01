@@ -10,6 +10,8 @@ namespace router {
         });
 
         auto route = router.get(http::Method::GET, "/test");
+        
+        ASSERT_TRUE(route.has_value());
         EXPECT_EQ(route->path, "/test");
     }
 
@@ -26,6 +28,7 @@ namespace router {
         });
 
         router.remove(http::Method::GET, "/test");
+
         auto route = router.get(http::Method::GET, "/test");
         EXPECT_FALSE(route.has_value());
     }
