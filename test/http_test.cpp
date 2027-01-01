@@ -34,6 +34,38 @@ namespace http {
         EXPECT_EQ(version, Version::HTTP1_1);
     }
 
+    TEST_F(ParserTest, ParsesRequestLineWithoutTerminator) {
+        const auto result = parse_request_line("GET / HTTP/1.1");
+
+        EXPECT_TRUE(result.has_value()) << result.error();
+    }
+
+    struct RequestLineCase {
+        std::string name;
+        std::string input;
+    };
+
+    class RejectedRequestLineTest : public ParserTest,
+                                    public ::testing::WithParamInterface<RequestLineCase> {};
+
+    TEST_P(RejectedRequestLineTest, IsRejected) {
+        EXPECT_FALSE(parse_request_line(GetParam().input).has_value());
+    }
+
+    INSTANTIATE_TEST_SUITE_P(
+        RequestLines, RejectedRequestLineTest,
+        ::testing::Values(
+            RequestLineCase{"TooFewParts", "GET /"},
+            RequestLineCase{"TooManyParts", "GET / HTTP/1.1 extra"},
+            RequestLineCase{"TrailingSpace", "GET / HTTP/1.1 "},
+            RequestLineCase{"LeadingSpace", " GET / HTTP/1.1"},
+            RequestLineCase{"DoubleSpace", "GET  / HTTP/1.1"},
+            RequestLineCase{"EmptyTarget", "GET  HTTP/1.1"},
+            RequestLineCase{"BadMethod", "FOOBAR / HTTP/1.1"},
+            RequestLineCase{"BadVersion", "GET / HTTP/9.9"},
+            RequestLineCase{"BareLineFeed", "GET / HTTP/1.1\n"}),
+        [](const auto& info) { return info.param.name; });
+
     struct MethodCase {
         std::string name;
         std::string input;
