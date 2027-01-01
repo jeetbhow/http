@@ -18,8 +18,8 @@ namespace http {
         HTTP1_1
     };
 
-    static std::expected<Method, std::string> parse_method(std::string_view method);
-    static std::expected<Version, std::string> parse_version(std::string_view version);
+    std::expected<Method, std::string> parse_method(std::string_view method);
+    std::expected<Version, std::string> parse_version(std::string_view version);
 
     struct Request {
         Method method;
