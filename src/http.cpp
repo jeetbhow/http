@@ -1,5 +1,6 @@
 #include "http.h"
 
+#include <algorithm>
 #include <ranges>
 #include <string_view>
 #include <vector>
@@ -31,7 +32,7 @@ std::expected<http::RequestLine, std::string> http::Parser::parse_request_line(s
         std::views::transform([](auto part) { return std::string_view(part.begin(), part.end()); });
         
         auto parts = std::ranges::to<std::vector>(split);
-        if (parts.size() != 3) {
+        if (parts.size() != 3 || std::ranges::any_of(parts, std::ranges::empty)) {
             return std::unexpected("Invalid request line");
         }
 
