@@ -7,10 +7,6 @@
 
 #include "http.h"
 
-TEST(Basic, AddsNumbers) {
-    EXPECT_EQ(1 + 1, 2);
-}
-
 // Must be in namespace http to match `friend class ParserTest`.
 namespace http {
     class ParserTest : public ::testing::Test {
