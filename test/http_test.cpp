@@ -2,6 +2,8 @@
 
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "http.h"
 
@@ -17,6 +19,12 @@ namespace http {
             Parser parser;
             parser.request_ = request;
             return parser.parse_request_line(request);
+        }
+
+        std::expected<std::vector<Header>, std::string> parse_headers(std::string_view headers) {
+            Parser parser;
+            parser.request_ = headers;
+            return parser.parse_headers(headers);
         }
     };
 
@@ -64,6 +72,69 @@ namespace http {
             RequestLineCase{"BadMethod", "FOOBAR / HTTP/1.1"},
             RequestLineCase{"BadVersion", "GET / HTTP/9.9"},
             RequestLineCase{"BareLineFeed", "GET / HTTP/1.1\n"}),
+        [](const auto& info) { return info.param.name; });
+
+    struct HeadersCase {
+        std::string name;
+        std::string input;
+        std::vector<std::pair<std::string, std::string>> expected;
+    };
+
+    class AcceptedHeadersTest : public ParserTest,
+                                public ::testing::WithParamInterface<HeadersCase> {};
+
+    TEST_P(AcceptedHeadersTest, ReturnsHeaders) {
+        const auto result = parse_headers(GetParam().input);
+
+        ASSERT_TRUE(result.has_value()) << result.error();
+        std::vector<std::pair<std::string, std::string>> actual;
+        for (const auto& [name, value] : *result) {
+            actual.emplace_back(name, value);
+        }
+        EXPECT_EQ(actual, GetParam().expected);
+    }
+
+    INSTANTIATE_TEST_SUITE_P(
+        Headers, AcceptedHeadersTest,
+        ::testing::Values(
+            HeadersCase{"NoHeaders", "\r\n", {}},
+            HeadersCase{"SingleHeader", "Host: example.com\r\n\r\n", {{"Host", "example.com"}}},
+            HeadersCase{"MultipleHeaders", "Host: a\r\nAccept: b\r\n\r\n", {{"Host", "a"}, {"Accept", "b"}}},
+            HeadersCase{"NoSpaceAfterColon", "Host:a\r\n\r\n", {{"Host", "a"}}},
+            HeadersCase{"TrimsSurroundingWhitespace", "Host: \t a \t \r\n\r\n", {{"Host", "a"}}},
+            HeadersCase{"KeepsInnerWhitespace", "User-Agent: a b\r\n\r\n", {{"User-Agent", "a b"}}},
+            HeadersCase{"ColonInValue", "Host: a:8080\r\n\r\n", {{"Host", "a:8080"}}},
+            HeadersCase{"EmptyValue", "X-Empty:\r\n\r\n", {{"X-Empty", ""}}},
+            HeadersCase{"DuplicateNames", "A: 1\r\nA: 2\r\n\r\n", {{"A", "1"}, {"A", "2"}}},
+            HeadersCase{"StopsAtBlankLine", "A: 1\r\n\r\nB: 2\r\n\r\n", {{"A", "1"}}}),
+        [](const auto& info) { return info.param.name; });
+
+    struct RejectedHeadersCase {
+        std::string name;
+        std::string input;
+    };
+
+    class RejectedHeadersTest : public ParserTest,
+                                public ::testing::WithParamInterface<RejectedHeadersCase> {};
+
+    TEST_P(RejectedHeadersTest, IsRejected) {
+        EXPECT_FALSE(parse_headers(GetParam().input).has_value());
+    }
+
+    INSTANTIATE_TEST_SUITE_P(
+        Headers, RejectedHeadersTest,
+        ::testing::Values(
+            RejectedHeadersCase{"EmptyInput", ""},
+            RejectedHeadersCase{"MissingBlankLine", "Host: a\r\n"},
+            RejectedHeadersCase{"UnterminatedLine", "Host: a"},
+            RejectedHeadersCase{"MissingColon", "Host a\r\n\r\n"},
+            RejectedHeadersCase{"EmptyName", ": a\r\n\r\n"},
+            RejectedHeadersCase{"SpaceBeforeColon", "Host : a\r\n\r\n"},
+            RejectedHeadersCase{"SpaceInName", "Ho st: a\r\n\r\n"},
+            RejectedHeadersCase{"LeadingWhitespace", " Host: a\r\n\r\n"},
+            RejectedHeadersCase{"FoldedLine", "A: 1\r\n 2\r\n\r\n"},
+            RejectedHeadersCase{"BareLineFeed", "Host: a\n\n"},
+            RejectedHeadersCase{"BareCarriageReturnInValue", "A: 1\r2\r\n\r\n"}),
         [](const auto& info) { return info.param.name; });
 
     struct MethodCase {

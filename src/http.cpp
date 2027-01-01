@@ -48,3 +48,34 @@ std::expected<http::RequestLine, std::string> http::Parser::parse_request_line(s
 
         return RequestLine{*method, std::string(parts[1]), *version};
 }
+
+std::expected<std::vector<http::Header>, std::string> http::Parser::parse_headers(std::string_view headers) {
+    std::vector<Header> result;
+
+    while (true) {
+        const auto end = headers.find("\r\n");
+        if (end == std::string_view::npos) {
+            return std::unexpected("Unterminated header section");
+        }
+
+        const auto line = headers.substr(0, end);
+        headers.remove_prefix(end + 2);
+        if (line.empty()) {
+            return result;  // blank line: end of headers
+        }
+
+        const auto colon = line.find(':');
+        const auto name = line.substr(0, colon);
+        if (colon == std::string_view::npos || name.empty() || name.contains(' ') || name.contains('\t')
+            || line.find_first_of({"\r\n\0", 3}) != std::string_view::npos) {
+            return std::unexpected("Invalid header line");
+        }
+
+        // Trim spaces and tabs around the value
+        auto value = line.substr(colon + 1);
+        value.remove_prefix(std::min(value.find_first_not_of(" \t"), value.size()));
+        value.remove_suffix(value.size() - (value.find_last_not_of(" \t") + 1));
+
+        result.emplace_back(std::string(name), std::string(value));
+    }
+}
