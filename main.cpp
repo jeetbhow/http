@@ -11,7 +11,7 @@ int main(int argc, char **argv) {
         "Cookie: session=abc123; theme=dark\r\n"
         "Connection: keep-alive\r\n"
         "\r\n";
-        
+
     http::Parser parser;
     http::Result<http::Request> result = parser.parse(raw_request);
     
@@ -23,7 +23,7 @@ int main(int argc, char **argv) {
     const auto& request = *result;
     std::cout << "Parsed request successfully.\n";
     std::cout << "Method: " << static_cast<int>(request.method) << "\n";
-    std::cout << "Path: " << request.path << "\n";
+    std::cout << "Target: " << request.target << "\n";
     std::cout << "Version: " << static_cast<int>(request.version) << "\n";
     
     for (const auto& header : request.headers) {

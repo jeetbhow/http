@@ -32,7 +32,7 @@ namespace http {
 
     struct Request {
         Method method;
-        std::string path;
+        std::string target;
         Version version;
         std::vector<Header> headers;
     };
