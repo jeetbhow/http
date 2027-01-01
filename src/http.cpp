@@ -90,8 +90,12 @@ Result<std::vector<Header>> Parser::parse_headers(std::string_view headers) {
 
         const auto colon = line.find(':');
         const std::string_view name = line.substr(0, colon);
-        if (colon == std::string_view::npos || name.empty() || name.contains(' ') || name.contains('\t')
-            || line.find_first_of({"\r\n\0", 3}) != std::string_view::npos) {
+        if (colon == std::string_view::npos 
+            || name.empty() 
+            || name.contains(' ') 
+            || name.contains('\t')
+            || line.find_first_of({"\r\n\0", 3}) != std::string_view::npos
+        ) {
             return std::unexpected("Invalid header line");
         }
 
