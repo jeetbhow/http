@@ -30,8 +30,8 @@ namespace http {
     struct Request {
         Method method;
         std::string path;
-        std::vector<Header> headers;
         Version version;
+        std::vector<Header> headers;
     };
 
     using Path = std::string;
