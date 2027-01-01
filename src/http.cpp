@@ -5,22 +5,23 @@
 #include <string_view>
 #include <vector>
 
+namespace http {
 
-std::expected<http::Method, std::string> http::parse_method(std::string_view method) {
-    if (method == "GET") return http::Method::GET;
-    if (method == "POST") return http::Method::POST;
-    if (method == "PUT") return http::Method::PUT;
-    if (method == "DELETE") return http::Method::DELETE;
+Result<Method> parse_method(std::string_view method) {
+    if (method == "GET") return Method::GET;
+    if (method == "POST") return Method::POST;
+    if (method == "PUT") return Method::PUT;
+    if (method == "DELETE") return Method::DELETE;
     return std::unexpected("Invalid HTTP method");
 }
 
-std::expected<http::Version, std::string> http::parse_version(std::string_view version) {
-    if (version == "HTTP/1.0") return http::Version::HTTP1;
-    if (version == "HTTP/1.1") return http::Version::HTTP1_1;
+Result<Version> parse_version(std::string_view version) {
+    if (version == "HTTP/1.0") return Version::HTTP1;
+    if (version == "HTTP/1.1") return Version::HTTP1_1;
     return std::unexpected("Invalid HTTP version");
 }
 
-std::expected<http::RequestLine, std::string> http::Parser::parse_request_line(std::string_view request_line) {
+Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
     // Strip the line terminator, if present
     if (request_line.ends_with("\r\n")) {
         request_line.remove_suffix(2);
@@ -36,12 +37,12 @@ std::expected<http::RequestLine, std::string> http::Parser::parse_request_line(s
             return std::unexpected("Invalid request line");
         }
 
-        auto method = http::parse_method(parts[0]);
+        auto method = parse_method(parts[0]);
         if (!method) {
             return std::unexpected(method.error());
         }
 
-        auto version = http::parse_version(parts[2]);
+        auto version = parse_version(parts[2]);
         if (!version) {
             return std::unexpected(version.error());
         }
@@ -49,7 +50,7 @@ std::expected<http::RequestLine, std::string> http::Parser::parse_request_line(s
         return RequestLine{*method, std::string(parts[1]), *version};
 }
 
-std::expected<std::vector<http::Header>, std::string> http::Parser::parse_headers(std::string_view headers) {
+Result<std::vector<Header>> Parser::parse_headers(std::string_view headers) {
     std::vector<Header> result;
 
     while (true) {
@@ -79,3 +80,5 @@ std::expected<std::vector<http::Header>, std::string> http::Parser::parse_header
         result.emplace_back(std::string(name), std::string(value));
     }
 }
+
+}  // namespace http
