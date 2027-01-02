@@ -16,6 +16,4 @@ exe = executable(
     install : true
 )
 
-test('basic', exe)
-
 subdir('test')

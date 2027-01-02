@@ -17,11 +17,14 @@ namespace server {
         Server(const Server&) = delete;
         Server& operator=(const Server&) = delete;
 
-        // Opens the server socket on a host name or IP address (e.g. "localhost", "127.0.0.1" or "::1") and port.
-        // Doesn't accept connections yet.
+        // Accepts connections on a host name or IP address (e.g. "localhost", "127.0.0.1" or "::1") and port.
+        // Blocks forever, returning only if something fails.
         Result<void> listen(const std::string& host, std::uint16_t port);
 
     private:
+        // Opens the server socket, ready to accept connections
+        Result<void> bind(const std::string& host, std::uint16_t port);
+
         int socket_ = -1;  // -1 means not listening
     };
 

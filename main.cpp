@@ -35,6 +35,8 @@ int main() {
         std::cout << "Header: " << header.name << " = " << header.value << "\n";
     }
 
+    std::cout << "Starting server on " << HOST << " port " << PORT << ". Press Ctrl+C to stop." << std::endl;
+
     server::Server server;
     server::Result<void> listening = server.listen(HOST, PORT);
 
@@ -42,10 +44,6 @@ int main() {
         std::cerr << listening.error() << "\n";
         return 1;
     }
-
-    // `listen` returns straight away, so keep the program (and its socket) open until Enter is pressed
-    std::cout << "Listening on " << HOST << " port " << PORT << ". Press Enter to stop.\n";
-    std::cin.get();
 
     return 0;
 }
