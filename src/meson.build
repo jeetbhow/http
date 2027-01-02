@@ -1,4 +1,5 @@
 http_sources = files(
     'http.cpp',
-    'router.cpp'
+    'router.cpp',
+    'server.cpp'
 )
