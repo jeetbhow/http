@@ -41,6 +41,8 @@ namespace router {
             return std::unexpected("Route not found");
         }
 
+        // The stored route only knows its pattern (e.g. "/user/:id"), so walk the pattern and the request path side by side
+        // and save each `:name` segment's actual value in `params`. This fills in a copy, leaving the stored route untouched.
         Route route = *match;
         for (const auto& [pattern, value] : std::views::zip(route.path | std::views::split('/'), segments)) {
             std::string_view key(pattern);

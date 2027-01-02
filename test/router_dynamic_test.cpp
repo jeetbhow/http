@@ -3,7 +3,7 @@
 #include "router.h"
 
 namespace router {
-    TEST(ParamRouteTest, Basic) {
+    TEST(DynamicRouteTest, Basic) {
         Router router;
 
         auto added = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
@@ -15,7 +15,7 @@ namespace router {
         EXPECT_TRUE(result.has_value());
     }
 
-    TEST(ParamRouteTest, CapturesParamValue) {
+    TEST(DynamicRouteTest, CapturesParamValue) {
         Router router;
 
         auto added = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
@@ -29,7 +29,7 @@ namespace router {
         EXPECT_EQ(route->params.at("id"), "123");
     }
 
-    TEST(ParamRouteTest, StaticRouteTakesPrecedence) {
+    TEST(DynamicRouteTest, StaticRouteTakesPrecedence) {
         Router router;
 
         auto added_param = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
@@ -48,7 +48,7 @@ namespace router {
         EXPECT_EQ(route->path, "/user/me");
     }
 
-    TEST(ParamRouteTest, FallsBackToParamWhenStaticBranchFails) {
+    TEST(DynamicRouteTest, FallsBackToParamWhenStaticBranchFails) {
         Router router;
 
         auto added_settings = router.add(http::Method::GET, "/user/me/settings", [](const http::Request&) {
@@ -67,7 +67,7 @@ namespace router {
         EXPECT_EQ(route->path, "/user/:id/posts");
     }
 
-    TEST(ParamRouteTest, EmptySegmentDoesNotMatchParam) {
+    TEST(DynamicRouteTest, EmptySegmentDoesNotMatchParam) {
         Router router;
 
         auto added = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
@@ -79,7 +79,7 @@ namespace router {
         EXPECT_FALSE(route.has_value());
     }
 
-    TEST(ParamRouteTest, RejectsDuplicateWithDifferentParamName) {
+    TEST(DynamicRouteTest, RejectsDuplicateWithDifferentParamName) {
         Router router;
 
         auto added = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
@@ -94,7 +94,7 @@ namespace router {
         EXPECT_FALSE(result.has_value());
     }
 
-    TEST(ParamRouteTest, RemoveRoute) {
+    TEST(DynamicRouteTest, RemoveRoute) {
         Router router;
 
         auto added = router.add(http::Method::GET, "/user/:id", [](const http::Request&) {
