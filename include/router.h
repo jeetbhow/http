@@ -31,18 +31,16 @@ namespace router {
 
     class Router {
     public:
-        Router() : root(std::make_unique<Node>()) {}
+        Router() : root_(std::make_unique<Node>()) {}
 
         Result<void> add(http::Method method, const std::string_view path, Handler handler);
-        
         Result<Route> get(http::Method method, const std::string_view path) const;
-
         void remove(http::Method method, const std::string_view path);
 
     private:
         static const Route* find(const Node& node, http::Method method, std::span<const std::string_view> segments);
 
-        std::unique_ptr<Node> root;
+        std::unique_ptr<Node> root_;
     };
 
 }  // namespace router

@@ -6,31 +6,31 @@
 
 namespace router {
     Result<void> Router::add(http::Method method, const std::string_view path, Handler handler) {
-        Node* current = root.get();
+        Node* root = root_.get();
 
         for (const auto& segment : path | std::views::split('/')) {
             std::string_view key(segment);
 
             if (key.starts_with(':')) {
-                if (!current->param) {
-                    current->param = std::make_unique<Node>();
+                if (!root->param) {
+                    root->param = std::make_unique<Node>();
                 }
-                current = current->param.get();
+                root = root->param.get();
                 continue;
             }
 
-            auto it = current->segments.find(key);
-            if (it == current->segments.end()) {
-                it = current->segments.emplace(std::string(key), std::make_unique<Node>()).first;
+            auto it = root->segments.find(key);
+            if (it == root->segments.end()) {
+                it = root->segments.emplace(std::string(key), std::make_unique<Node>()).first;
             }
-            current = it->second.get();
+            root = it->second.get();
         }
 
-        if (current->routes.contains(method)) {
+        if (root->routes.contains(method)) {
             return std::unexpected("Route already exists");
         }
 
-        current->routes.emplace(method, Route{std::string(path), std::move(handler)});
+        root->routes.emplace(method, Route{std::string(path), std::move(handler)});
         return {};
     }
 
@@ -40,7 +40,9 @@ namespace router {
             segments.emplace_back(segment);
         }
 
-        const Route* match = find(*root, method, segments);
+        // `find` backtracks: if the static branch fails, it retries the same segments on the param branch.
+        // Splitting once up front lets each attempt take a span of the remaining segments instead of re-splitting the path.
+        const Route* match = find(*root_, method, segments);
         if (!match) {
             return std::unexpected("Route not found");
         }
@@ -57,27 +59,27 @@ namespace router {
     }
 
     void Router::remove(http::Method method, const std::string_view path) {
-        Node* current = root.get();
+        Node* root = root_.get();
 
         for (const auto& segment : path | std::views::split('/')) {
             std::string_view key(segment);
 
             if (key.starts_with(':')) {
-                if (!current->param) {
+                if (!root->param) {
                     return;
                 }
-                current = current->param.get();
+                root = root->param.get();
                 continue;
             }
 
-            auto it = current->segments.find(key);
-            if (it == current->segments.end()) {
+            auto it = root->segments.find(key);
+            if (it == root->segments.end()) {
                 return;
             }
-            current = it->second.get();
+            root = it->second.get();
         }
 
-        current->routes.erase(method);
+        root->routes.erase(method);
     }
 
     const Route* Router::find(const Node& node, http::Method method, std::span<const std::string_view> segments) {
