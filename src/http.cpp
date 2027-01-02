@@ -69,7 +69,7 @@ std::string Response::serialize() const {
     return result;
 }
 
-Result<Request> Parser::parse(std::string_view request) {
+Result<Request> Request::parse(std::string_view request) {
     const auto end_of_request_line = request.find("\r\n");
     if (end_of_request_line == std::string_view::npos) {
         return std::unexpected("Invalid request: missing request line");
@@ -92,7 +92,7 @@ Result<Request> Parser::parse(std::string_view request) {
     return Request{method, target, version, *headers_result};
 }
 
-Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
+Result<RequestLine> parse_request_line(std::string_view request_line) {
     // Strip the line terminator, if present
     if (request_line.ends_with("\r\n")) {
         request_line.remove_suffix(2);
@@ -121,7 +121,7 @@ Result<RequestLine> Parser::parse_request_line(std::string_view request_line) {
     return RequestLine{*method, std::string(parts[1]), *version};
 }
 
-Result<std::vector<Header>> Parser::parse_headers(std::string_view headers) {
+Result<std::vector<Header>> parse_headers(std::string_view headers) {
     std::vector<Header> result;
 
     while (true) {

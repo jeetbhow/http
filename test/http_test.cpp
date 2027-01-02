@@ -7,26 +7,12 @@
 
 #include "http.h"
 
-// Must be in namespace http to match `friend class ParserTest`.
 namespace http {
-    class ParserTest : public ::testing::Test {
-    protected:
-        std::expected<RequestLine, std::string> parse_request_line(std::string_view request) {
-            Parser parser;
-            return parser.parse_request_line(request);
-        }
-
-        std::expected<std::vector<Header>, std::string> parse_headers(std::string_view headers) {
-            Parser parser;
-            return parser.parse_headers(headers);
-        }
-    };
-
-    TEST_F(ParserTest, RejectsEmptyRequest) {
+    TEST(ParseRequestLineTest, RejectsEmptyRequest) {
         EXPECT_FALSE(parse_request_line("").has_value());
     }
 
-    TEST_F(ParserTest, ParsesRequestLine) {
+    TEST(ParseRequestLineTest, ParsesRequestLine) {
         const auto result = parse_request_line("POST /example HTTP/1.1\r\n");
 
         ASSERT_TRUE(result.has_value()) << result.error();
@@ -36,7 +22,7 @@ namespace http {
         EXPECT_EQ(version, Version::HTTP1_1);
     }
 
-    TEST_F(ParserTest, ParsesRequestLineWithoutTerminator) {
+    TEST(ParseRequestLineTest, ParsesRequestLineWithoutTerminator) {
         const auto result = parse_request_line("GET / HTTP/1.1");
 
         EXPECT_TRUE(result.has_value()) << result.error();
@@ -47,8 +33,7 @@ namespace http {
         std::string input;
     };
 
-    class RejectedRequestLineTest : public ParserTest,
-                                    public ::testing::WithParamInterface<RequestLineCase> {};
+    class RejectedRequestLineTest : public ::testing::TestWithParam<RequestLineCase> {};
 
     TEST_P(RejectedRequestLineTest, IsRejected) {
         EXPECT_FALSE(parse_request_line(GetParam().input).has_value());
@@ -74,8 +59,7 @@ namespace http {
         std::vector<std::pair<std::string, std::string>> expected;
     };
 
-    class AcceptedHeadersTest : public ParserTest,
-                                public ::testing::WithParamInterface<HeadersCase> {};
+    class AcceptedHeadersTest : public ::testing::TestWithParam<HeadersCase> {};
 
     TEST_P(AcceptedHeadersTest, ReturnsHeaders) {
         const auto result = parse_headers(GetParam().input);
@@ -108,8 +92,7 @@ namespace http {
         std::string input;
     };
 
-    class RejectedHeadersTest : public ParserTest,
-                                public ::testing::WithParamInterface<RejectedHeadersCase> {};
+    class RejectedHeadersTest : public ::testing::TestWithParam<RejectedHeadersCase> {};
 
     TEST_P(RejectedHeadersTest, IsRejected) {
         EXPECT_FALSE(parse_headers(GetParam().input).has_value());

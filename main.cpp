@@ -12,8 +12,7 @@ int main() {
         "Connection: keep-alive\r\n"
         "\r\n";
 
-    http::Parser parser;
-    http::Result<http::Request> result = parser.parse(raw_request);
+    http::Result<http::Request> result = http::Request::parse(raw_request);
     
     if (!result) {
         std::cerr << "Failed to parse request: " << result.error() << "\n";

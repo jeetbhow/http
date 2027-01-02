@@ -30,11 +30,18 @@ namespace http {
         std::string value;
     };
 
+    using RequestLine = std::tuple<Method, std::string, Version>;
+
+    Result<RequestLine> parse_request_line(std::string_view request_line);
+    Result<std::vector<Header>> parse_headers(std::string_view headers);
+
     struct Request {
         Method method;
         std::string target;
         Version version;
         std::vector<Header> headers;
+
+        static Result<Request> parse(std::string_view request);
     };
 
     struct Response {
@@ -44,20 +51,5 @@ namespace http {
 
         // The bytes to send back to the client. `Content-Length` is always computed from `body`.
         std::string serialize() const;
-    };
-
-    using RequestLine = std::tuple<Method, std::string, Version>;
-
-    class Parser {
-    public:
-        Parser() = default;
-
-        Result<Request> parse(std::string_view request);
-
-    private:
-        friend class ParserTest;
-
-        Result<RequestLine> parse_request_line(std::string_view request_line);
-        Result<std::vector<Header>> parse_headers(std::string_view headers);
     };
 }
