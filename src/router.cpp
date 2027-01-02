@@ -11,19 +11,13 @@ namespace router {
         for (const auto& segment : path | std::views::split('/')) {
             std::string_view key(segment);
 
-            if (key.starts_with(':')) {
-                if (!root->param) {
-                    root->param = std::make_unique<Node>();
-                }
-                root = root->param.get();
-                continue;
+            Node* next = child(*root, key);
+            if (!next) {
+                auto& slot = key.starts_with(':') ? root->param : root->segments[std::string(key)];
+                slot = std::make_unique<Node>();
+                next = slot.get();
             }
-
-            auto it = root->segments.find(key);
-            if (it == root->segments.end()) {
-                it = root->segments.emplace(std::string(key), std::make_unique<Node>()).first;
-            }
-            root = it->second.get();
+            root = next;
         }
 
         if (root->routes.contains(method)) {
@@ -63,23 +57,22 @@ namespace router {
 
         for (const auto& segment : path | std::views::split('/')) {
             std::string_view key(segment);
-
-            if (key.starts_with(':')) {
-                if (!root->param) {
-                    return;
-                }
-                root = root->param.get();
-                continue;
-            }
-
-            auto it = root->segments.find(key);
-            if (it == root->segments.end()) {
+            root = child(*root, key);
+            if (!root) {
                 return;
             }
-            root = it->second.get();
         }
 
         root->routes.erase(method);
+    }
+
+    Node* Router::child(const Node& node, const std::string_view key) {
+        if (key.starts_with(':')) {
+            return node.param.get();
+        }
+
+        auto it = node.segments.find(key);
+        return it == node.segments.end() ? nullptr : it->second.get();
     }
 
     const Route* Router::find(const Node& node, http::Method method, std::span<const std::string_view> segments) {

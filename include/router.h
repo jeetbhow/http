@@ -38,6 +38,8 @@ namespace router {
         void remove(http::Method method, const std::string_view path);
 
     private:
+        static Node* child(const Node& node, const std::string_view key);
+
         static const Route* find(const Node& node, http::Method method, std::span<const std::string_view> segments);
 
         std::unique_ptr<Node> root_;
