@@ -1,9 +1,11 @@
 #pragma once
 
+#include <expected>
 #include <functional>
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "http.h"
 
@@ -30,7 +32,7 @@ namespace router {
         void add(http::Method method, const std::string_view path, Handler handler);
         
         // Returns a copy of the route matching the given method and path.
-        Result<Route> get(http::Method method, const std::string_view path);
+        Result<Route> get(http::Method method, const std::string_view path) const;
 
         void remove(http::Method method, const std::string_view path);
 
