@@ -10,21 +10,46 @@ namespace http {
     template <typename T>
     using Result = std::expected<T, std::string>;
 
-    enum class Method {
-        GET,
-        POST,
-        PUT,
-        DELETE
+    class Method {
+    public:
+        enum Value {
+            GET,
+            POST,
+            PUT,
+            DELETE
+        };
+
+        Method() = default;
+        Method(Value value) : value_(value) {}
+
+        static Result<Method> parse(std::string_view method);
+        std::string_view to_string() const;
+
+        // Router needs this for comparisons
+        auto operator<=>(const Method&) const = default;
+
+    private:
+        Value value_ = GET;
     };
 
-    enum class Version {
-        HTTP1,
-        HTTP1_1
-    };
+    class Version {
+    public:
+        enum Value {
+            HTTP1,
+            HTTP1_1
+        };
 
-    Result<Method> parse_method(std::string_view method);
-    std::string_view method_name(Method method);
-    Result<Version> parse_version(std::string_view version);
+        Version() = default;
+        Version(Value value) : value_(value) {}
+
+        static Result<Version> parse(std::string_view version);
+        std::string_view to_string() const;
+
+        auto operator<=>(const Version&) const = default;
+
+    private:
+        Value value_ = HTTP1;
+    };
 
     struct Header {
         std::string name;

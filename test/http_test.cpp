@@ -123,7 +123,7 @@ namespace http {
     class ParseMethodTest : public ::testing::TestWithParam<MethodCase> {};
 
     TEST_P(ParseMethodTest, ReturnsExpectedResult) {
-        const auto result = parse_method(GetParam().input);
+        const auto result = Method::parse(GetParam().input);
 
         if (GetParam().expected) {
             ASSERT_TRUE(result.has_value()) << result.error();
@@ -155,7 +155,7 @@ namespace http {
     class ParseVersionTest : public ::testing::TestWithParam<VersionCase> {};
 
     TEST_P(ParseVersionTest, ReturnsExpectedResult) {
-        const auto result = parse_version(GetParam().input);
+        const auto result = Version::parse(GetParam().input);
 
         if (GetParam().expected) {
             ASSERT_TRUE(result.has_value()) << result.error();

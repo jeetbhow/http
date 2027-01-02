@@ -27,9 +27,9 @@ int main() {
 
     const auto& request = *result;
     std::cout << "Parsed request successfully.\n";
-    std::cout << "Method: " << static_cast<int>(request.method) << "\n";
+    std::cout << "Method: " << request.method.to_string() << "\n";
     std::cout << "Target: " << request.target << "\n";
-    std::cout << "Version: " << static_cast<int>(request.version) << "\n";
+    std::cout << "Version: " << request.version.to_string() << "\n";
     
     for (const auto& header : request.headers) {
         std::cout << "Header: " << header.name << " = " << header.value << "\n";

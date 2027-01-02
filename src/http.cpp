@@ -36,28 +36,36 @@ bool is_content_length(std::string_view name) {
 
 }  // namespace
 
-Result<Method> parse_method(std::string_view method) {
-    if (method == "GET") return Method::GET;
-    if (method == "POST") return Method::POST;
-    if (method == "PUT") return Method::PUT;
-    if (method == "DELETE") return Method::DELETE;
+Result<Method> Method::parse(std::string_view method) {
+    if (method == "GET") return GET;
+    if (method == "POST") return POST;
+    if (method == "PUT") return PUT;
+    if (method == "DELETE") return DELETE;
     return std::unexpected("Invalid HTTP method");
 }
 
-std::string_view method_name(Method method) {
-    switch (method) {
-        case Method::GET: return "GET";
-        case Method::POST: return "POST";
-        case Method::PUT: return "PUT";
-        case Method::DELETE: return "DELETE";
+std::string_view Method::to_string() const {
+    switch (value_) {
+        case GET: return "GET";
+        case POST: return "POST";
+        case PUT: return "PUT";
+        case DELETE: return "DELETE";
     }
     return "UNKNOWN";
 }
 
-Result<Version> parse_version(std::string_view version) {
-    if (version == "HTTP/1.0") return Version::HTTP1;
-    if (version == "HTTP/1.1") return Version::HTTP1_1;
+Result<Version> Version::parse(std::string_view version) {
+    if (version == "HTTP/1.0") return HTTP1;
+    if (version == "HTTP/1.1") return HTTP1_1;
     return std::unexpected("Invalid HTTP version");
+}
+
+std::string_view Version::to_string() const {
+    switch (value_) {
+        case HTTP1: return "HTTP/1.0";
+        case HTTP1_1: return "HTTP/1.1";
+    }
+    return "UNKNOWN";
 }
 
 std::string Response::serialize() const {
@@ -118,12 +126,12 @@ Result<RequestLine> parse_request_line(std::string_view request_line) {
         return std::unexpected("Invalid request line");
     }
 
-    Result<Method> method = parse_method(parts[0]);
+    Result<Method> method = Method::parse(parts[0]);
     if (!method) {
         return std::unexpected(method.error());
     }
 
-    Result<Version> version = parse_version(parts[2]);
+    Result<Version> version = Version::parse(parts[2]);
     if (!version) {
         return std::unexpected(version.error());
     }
