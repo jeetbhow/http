@@ -41,6 +41,9 @@ namespace http {
         int status = 200;
         std::vector<Header> headers;
         std::string body;
+
+        // The bytes to send back to the client. `Content-Length` is always computed from `body`.
+        std::string serialize() const;
     };
 
     using RequestLine = std::tuple<Method, std::string, Version>;

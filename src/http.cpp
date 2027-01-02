@@ -1,11 +1,40 @@
 #include "http.h"
 
 #include <algorithm>
+#include <cctype>
+#include <format>
 #include <ranges>
 #include <string_view>
 #include <vector>
 
 namespace http {
+
+namespace {
+
+std::string_view reason_phrase(int status) {
+    switch (status) {
+        case 200: return "OK";
+        case 201: return "Created";
+        case 204: return "No Content";
+        case 301: return "Moved Permanently";
+        case 302: return "Found";
+        case 400: return "Bad Request";
+        case 401: return "Unauthorized";
+        case 403: return "Forbidden";
+        case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
+        case 500: return "Internal Server Error";
+        default: return "";  // the reason phrase is allowed to be empty
+    }
+}
+
+// Header names are case-insensitive
+bool is_content_length(std::string_view name) {
+    return std::ranges::equal(name, std::string_view("content-length"), {},
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+}
+
+}  // namespace
 
 Result<Method> parse_method(std::string_view method) {
     if (method == "GET") return Method::GET;
@@ -19,6 +48,25 @@ Result<Version> parse_version(std::string_view version) {
     if (version == "HTTP/1.0") return Version::HTTP1;
     if (version == "HTTP/1.1") return Version::HTTP1_1;
     return std::unexpected("Invalid HTTP version");
+}
+
+std::string Response::serialize() const {
+    std::string result = std::format("HTTP/1.1 {} {}\r\n", status, reason_phrase(status));
+
+    for (const auto& [name, value] : headers) {
+        if (!is_content_length(name)) {
+            result += std::format("{}: {}\r\n", name, value);
+        }
+    }
+
+    // 1xx and 204 responses never have a body
+    if (status < 200 || status == 204) {
+        return result + "\r\n";
+    }
+
+    result += std::format("Content-Length: {}\r\n\r\n", body.size());
+    result += body;
+    return result;
 }
 
 Result<Request> Parser::parse(std::string_view request) {

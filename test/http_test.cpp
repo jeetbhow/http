@@ -192,4 +192,36 @@ namespace http {
             VersionCase{"Empty", "", std::nullopt},
             VersionCase{"TrailingCharacters", "HTTP/1.10", std::nullopt}),
         [](const auto& info) { return info.param.name; });
+
+    struct ResponseCase {
+        std::string name;
+        Response response;
+        std::string expected;
+    };
+
+    class ResponseSerializationTest : public ::testing::TestWithParam<ResponseCase> {};
+
+    TEST_P(ResponseSerializationTest, ReturnsExpectedText) {
+        EXPECT_EQ(GetParam().response.serialize(), GetParam().expected);
+    }
+
+    INSTANTIATE_TEST_SUITE_P(
+        Responses, ResponseSerializationTest,
+        ::testing::Values(
+            ResponseCase{"StatusHeadersAndBody",
+                         {200, {{"Content-Type", "text/plain"}}, "hello"},
+                         "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n\r\nhello"},
+            ResponseCase{"EmptyBody",
+                         {404, {}, ""},
+                         "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"},
+            ResponseCase{"UnknownStatusHasEmptyReason",
+                         {299, {}, ""},
+                         "HTTP/1.1 299 \r\nContent-Length: 0\r\n\r\n"},
+            ResponseCase{"ReplacesCallerContentLength",
+                         {200, {{"content-length", "999"}}, "hi"},
+                         "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"},
+            ResponseCase{"NoContentHasNoBody",
+                         {204, {}, "ignored"},
+                         "HTTP/1.1 204 No Content\r\n\r\n"}),
+        [](const auto& info) { return info.param.name; });
 }
