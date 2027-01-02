@@ -6,37 +6,29 @@
 
 namespace router {
     Result<void> Router::add(http::Method method, const std::string_view path, Handler handler) {
-        Node* root = root_.get();
+        Node* node = &root_;
 
-        for (const auto& segment : path | std::views::split('/')) {
-            std::string_view key(segment);
-
-            Node* next = child(*root, key);
+        for (const auto segment : split(path)) {
+            Node* next = child(*node, segment);
             if (!next) {
-                auto& slot = key.starts_with(':') ? root->param : root->segments[std::string(key)];
+                auto& slot = is_param(segment) ? node->param : node->segments[std::string(segment)];
                 slot = std::make_unique<Node>();
                 next = slot.get();
             }
-            root = next;
+            node = next;
         }
 
-        if (root->routes.contains(method)) {
+        if (node->routes.contains(method)) {
             return std::unexpected("Route already exists");
         }
 
-        root->routes.emplace(method, Route{std::string(path), std::move(handler)});
+        node->routes.emplace(method, Route{std::string(path), std::move(handler)});
         return {};
     }
 
     Result<Route> Router::get(http::Method method, const std::string_view path) const {
-        std::vector<std::string_view> segments;
-        for (const auto& segment : path | std::views::split('/')) {
-            segments.emplace_back(segment);
-        }
-
-        // `find` backtracks: if the static branch fails, it retries the same segments on the param branch.
-        // Splitting once up front lets each attempt take a span of the remaining segments instead of re-splitting the path.
-        const Route* match = find(*root_, method, segments);
+        const auto segments = split(path);
+        const Route* match = find(root_, method, segments);
         if (!match) {
             return std::unexpected("Route not found");
         }
@@ -44,10 +36,9 @@ namespace router {
         // The stored route only knows its pattern (e.g. "/user/:id"), so walk the pattern and the request path side by side
         // and save each `:name` segment's actual value in `params`. This fills in a copy, leaving the stored route untouched.
         Route route = *match;
-        for (const auto& [pattern, value] : std::views::zip(route.path | std::views::split('/'), segments)) {
-            std::string_view key(pattern);
-            if (key.starts_with(':')) {
-                route.params.insert_or_assign(std::string(key.substr(1)), std::string(value));
+        for (const auto& [pattern, value] : std::views::zip(split(route.path), segments)) {
+            if (is_param(pattern)) {
+                route.params.insert_or_assign(std::string(pattern.substr(1)), std::string(value));
             }
         }
 
@@ -55,21 +46,32 @@ namespace router {
     }
 
     void Router::remove(http::Method method, const std::string_view path) {
-        Node* root = root_.get();
+        Node* node = &root_;
 
-        for (const auto& segment : path | std::views::split('/')) {
-            std::string_view key(segment);
-            root = child(*root, key);
-            if (!root) {
+        for (const auto segment : split(path)) {
+            node = child(*node, segment);
+            if (!node) {
                 return;
             }
         }
 
-        root->routes.erase(method);
+        node->routes.erase(method);
+    }
+
+    std::vector<std::string_view> Router::split(const std::string_view path) {
+        std::vector<std::string_view> segments;
+        for (const auto& segment : path | std::views::split('/')) {
+            segments.emplace_back(segment);
+        }
+        return segments;
+    }
+
+    bool Router::is_param(const std::string_view segment) {
+        return segment.starts_with(':');
     }
 
     Node* Router::child(const Node& node, const std::string_view key) {
-        if (key.starts_with(':')) {
+        if (is_param(key)) {
             return node.param.get();
         }
 
