@@ -213,7 +213,7 @@ namespace http {
     class ResponseSerializationTest : public ::testing::TestWithParam<ResponseCase> {};
 
     TEST_P(ResponseSerializationTest, ReturnsExpectedText) {
-        EXPECT_EQ(GetParam().response.serialize(), GetParam().expected);
+        EXPECT_EQ(GetParam().response.to_string(), GetParam().expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(

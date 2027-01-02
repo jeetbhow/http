@@ -76,6 +76,6 @@ namespace http {
         std::string body;
 
         // The bytes to send back to the client. `Content-Length` is always computed from `body`.
-        std::string serialize() const;
+        std::string to_string() const;
     };
 }

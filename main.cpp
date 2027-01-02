@@ -2,7 +2,9 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include "http.h"
+#include "router.h"
 #include "server.h"
 
 const std::string HOST = "localhost";
@@ -35,9 +37,19 @@ int main() {
         std::cout << "Header: " << header.name << " = " << header.value << "\n";
     }
 
+    router::Router router;
+    router::Result<void> added = router.add(http::Method::GET, "/hello", [](const http::Request&) {
+        return http::Response{200, {{"Content-Type", "text/plain"}}, "Hello!\n"};
+    });
+
+    if (!added) {
+        std::cerr << "Failed to add route: " << added.error() << "\n";
+        return 1;
+    }
+
     std::cout << "Starting server on " << HOST << " port " << PORT << ". Press Ctrl+C to stop." << std::endl;
 
-    server::Server server;
+    server::Server server(std::move(router));
     server::Result<void> listening = server.listen(HOST, PORT);
 
     if (!listening) {

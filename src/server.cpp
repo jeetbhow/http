@@ -10,10 +10,13 @@
 #include <cstring>
 #include <memory>
 #include <print>
+#include <utility>
 
 #include "http.h"
 
 namespace server {
+    Server::Server(router::Router router) : router_(std::move(router)) {}
+
     Server::~Server() {
         if (socket_ != -1) {
             close(socket_);
@@ -69,9 +72,27 @@ namespace server {
 
             const http::Request& req = *request;
 
-            std::println("{} {} {}", req.method.to_string(), req.target, req.version.to_string());
+            // Routes match on the path alone, so leave out the query string
+            // TODO: Add query string parsing later
+            const auto route = router_.get(req.method, req.target.substr(0, req.target.find('?')));
 
-            // TODO: send a response
+            http::Response response;
+            if (route) {
+                response = route->handler(req);
+            } else {
+                response = {404, {}, route.error()};
+            }
+
+            std::println(
+                "{} {} {} -> {}", 
+                req.method.to_string(), 
+                req.target, 
+                req.version.to_string(), 
+                response.status
+            );
+
+            send(client, response.to_string().c_str(), response.to_string().size(), 0);
+
             close(client);
         }
     }

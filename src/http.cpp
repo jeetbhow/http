@@ -68,7 +68,7 @@ std::string_view Version::to_string() const {
     return "UNKNOWN";
 }
 
-std::string Response::serialize() const {
+std::string Response::to_string() const {
     std::string result = std::format("HTTP/1.1 {} {}\r\n", status, reason_phrase(status));
 
     for (const auto& [name, value] : headers) {

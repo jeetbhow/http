@@ -4,13 +4,15 @@
 #include <expected>
 #include <string>
 
+#include "router.h"
+
 namespace server {
     template <typename T>
     using Result = std::expected<T, std::string>;
 
     class Server {
     public:
-        Server() = default;
+        explicit Server(router::Router router);
         ~Server();
 
         // The server owns its socket, so it can't be copied
@@ -25,6 +27,7 @@ namespace server {
         // Opens the server socket, ready to accept connections
         Result<void> bind(const std::string& host, std::uint16_t port);
 
+        router::Router router_;
         int socket_ = -1;  // -1 means not listening
     };
 
