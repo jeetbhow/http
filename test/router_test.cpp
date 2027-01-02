@@ -3,7 +3,7 @@
 #include "router.h"
 
 namespace router {
-    TEST(RouterTest, SingleRoute) {
+    TEST(StaticRouteTest, GetSingleRoute) {
         Router router;
         router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
@@ -15,13 +15,13 @@ namespace router {
         EXPECT_EQ(route->path, "/test");
     }
 
-    TEST(RouterTest, GetNonExistentRoute) {
+    TEST(StaticRouteTest, GetNonExistentRoute) {
         Router router;
         auto route = router.get(http::Method::GET, "/nonexistent");
         EXPECT_FALSE(route.has_value());
     }
 
-    TEST(RouterTest, RemoveRoute) {
+    TEST(StaticRouteTest, RemoveRoute) {
         Router router;
         router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
@@ -33,7 +33,7 @@ namespace router {
         EXPECT_FALSE(route.has_value());
     }
 
-    TEST(RouterTest, GetWithUnregisteredMethod) {
+    TEST(StaticRouteTest, GetWithUnregisteredMethod) {
         Router router;
         router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
@@ -43,7 +43,7 @@ namespace router {
         EXPECT_FALSE(route.has_value());
     }
 
-    TEST(RouterTest, MultipleMethodsOnSamePath) {
+    TEST(StaticRouteTest, MultipleMethodsOnSamePath) {
         Router router;
         router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{200, {}, {}};
@@ -61,7 +61,7 @@ namespace router {
         EXPECT_EQ(post_route->handler(http::Request{}).status, 201);
     }
 
-    TEST(RouterTest, RoutesWithSharedPrefix) {
+    TEST(StaticRouteTest, RoutesWithSharedPrefix) {
         Router router;
         router.add(http::Method::GET, "/users/list", [](const http::Request&) {
             return http::Response{};
@@ -79,7 +79,7 @@ namespace router {
         EXPECT_EQ(search->path, "/users/search");
     }
 
-    TEST(RouterTest, GetPrefixOfRegisteredRoute) {
+    TEST(StaticRouteTest, GetPrefixOfRegisteredRoute) {
         Router router;
         router.add(http::Method::GET, "/users/list", [](const http::Request&) {
             return http::Response{};
