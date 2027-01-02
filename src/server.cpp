@@ -69,7 +69,7 @@ namespace server {
 
             const http::Request& req = *request;
 
-            std::println("{} {}", req.method.to_string(), req.target);
+            std::println("{} {} {}", req.method.to_string(), req.target, req.version.to_string());
 
             // TODO: send a response
             close(client);
