@@ -5,9 +5,11 @@
 namespace router {
     TEST(StaticRouteTest, GetSingleRoute) {
         Router router;
-        router.add(http::Method::GET, "/test", [](const http::Request&) {
+
+        auto added = router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
         });
+        ASSERT_TRUE(added.has_value());
 
         auto route = router.get(http::Method::GET, "/test");
         
@@ -23,9 +25,11 @@ namespace router {
 
     TEST(StaticRouteTest, RemoveRoute) {
         Router router;
-        router.add(http::Method::GET, "/test", [](const http::Request&) {
+
+        auto added = router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
         });
+        ASSERT_TRUE(added.has_value());
 
         router.remove(http::Method::GET, "/test");
 
@@ -35,9 +39,11 @@ namespace router {
 
     TEST(StaticRouteTest, GetWithUnregisteredMethod) {
         Router router;
-        router.add(http::Method::GET, "/test", [](const http::Request&) {
+
+        auto added = router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{};
         });
+        ASSERT_TRUE(added.has_value());
 
         auto route = router.get(http::Method::POST, "/test");
         EXPECT_FALSE(route.has_value());
@@ -45,12 +51,16 @@ namespace router {
 
     TEST(StaticRouteTest, MultipleMethodsOnSamePath) {
         Router router;
-        router.add(http::Method::GET, "/test", [](const http::Request&) {
+
+        auto added_get = router.add(http::Method::GET, "/test", [](const http::Request&) {
             return http::Response{200, {}, {}};
         });
-        router.add(http::Method::POST, "/test", [](const http::Request&) {
+        ASSERT_TRUE(added_get.has_value());
+
+        auto added_post = router.add(http::Method::POST, "/test", [](const http::Request&) {
             return http::Response{201, {}, {}};
         });
+        ASSERT_TRUE(added_post.has_value());
 
         auto get_route = router.get(http::Method::GET, "/test");
         auto post_route = router.get(http::Method::POST, "/test");
@@ -63,12 +73,16 @@ namespace router {
 
     TEST(StaticRouteTest, RoutesWithSharedPrefix) {
         Router router;
-        router.add(http::Method::GET, "/users/list", [](const http::Request&) {
+
+        auto added_list = router.add(http::Method::GET, "/users/list", [](const http::Request&) {
             return http::Response{};
         });
-        router.add(http::Method::GET, "/users/search", [](const http::Request&) {
+        ASSERT_TRUE(added_list.has_value());
+
+        auto added_search = router.add(http::Method::GET, "/users/search", [](const http::Request&) {
             return http::Response{};
         });
+        ASSERT_TRUE(added_search.has_value());
 
         auto list = router.get(http::Method::GET, "/users/list");
         auto search = router.get(http::Method::GET, "/users/search");
@@ -81,9 +95,11 @@ namespace router {
 
     TEST(StaticRouteTest, GetPrefixOfRegisteredRoute) {
         Router router;
-        router.add(http::Method::GET, "/users/list", [](const http::Request&) {
+
+        auto added = router.add(http::Method::GET, "/users/list", [](const http::Request&) {
             return http::Response{};
         });
+        ASSERT_TRUE(added.has_value());
 
         auto route = router.get(http::Method::GET, "/users");
         EXPECT_FALSE(route.has_value());
