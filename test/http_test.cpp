@@ -176,6 +176,34 @@ namespace http {
             VersionCase{"TrailingCharacters", "HTTP/1.10", std::nullopt}),
         [](const auto& info) { return info.param.name; });
 
+    TEST(RequestParseTest, ParsesFullRequest) {
+        const auto result = Request::parse("POST /users?id=1 HTTP/1.0\r\nHost: a\r\nAccept: b\r\n\r\n");
+
+        ASSERT_TRUE(result.has_value()) << result.error();
+        EXPECT_EQ(result->method, Method::POST);
+        EXPECT_EQ(result->target, "/users?id=1");
+        EXPECT_EQ(result->version, Version::HTTP1);
+        ASSERT_EQ(result->headers.size(), 2u);
+        EXPECT_EQ(result->headers[0].name, "Host");
+        EXPECT_EQ(result->headers[0].value, "a");
+        EXPECT_EQ(result->headers[1].name, "Accept");
+        EXPECT_EQ(result->headers[1].value, "b");
+    }
+
+    TEST(RequestParseTest, RejectsMissingLineEnding) {
+        const auto result = Request::parse("GET / HTTP/1.1");
+
+        ASSERT_FALSE(result.has_value());
+        EXPECT_EQ(result.error(), "Invalid request: missing request line");
+    }
+
+    TEST(RequestParseTest, PropagatesHeaderError) {
+        const auto result = Request::parse("GET / HTTP/1.1\r\nHost a\r\n\r\n");
+
+        ASSERT_FALSE(result.has_value());
+        EXPECT_EQ(result.error(), "Invalid header line");
+    }
+
     struct ResponseCase {
         std::string name;
         Response response;
