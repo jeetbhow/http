@@ -23,6 +23,7 @@ namespace http {
     };
 
     Result<Method> parse_method(std::string_view method);
+    std::string_view method_name(Method method);
     Result<Version> parse_version(std::string_view version);
 
     struct Header {

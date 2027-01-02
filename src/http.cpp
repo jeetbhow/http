@@ -44,6 +44,16 @@ Result<Method> parse_method(std::string_view method) {
     return std::unexpected("Invalid HTTP method");
 }
 
+std::string_view method_name(Method method) {
+    switch (method) {
+        case Method::GET: return "GET";
+        case Method::POST: return "POST";
+        case Method::PUT: return "PUT";
+        case Method::DELETE: return "DELETE";
+    }
+    return "UNKNOWN";
+}
+
 Result<Version> parse_version(std::string_view version) {
     if (version == "HTTP/1.0") return Version::HTTP1;
     if (version == "HTTP/1.1") return Version::HTTP1_1;

@@ -4,9 +4,14 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <array>
 #include <cerrno>
+#include <cstddef>
 #include <cstring>
 #include <memory>
+#include <print>
+
+#include "http.h"
 
 namespace server {
     Server::~Server() {
@@ -31,7 +36,42 @@ namespace server {
                 return std::unexpected(std::string("Failed to accept connection: ") + std::strerror(errno));
             }
 
-            // TODO: read the request and send a response
+            // A request can arrive in several pieces, so read each one into `chunk` and collect them in `buf`
+            std::string buf;
+            std::array<char, 4096> chunk;
+            while (true) {
+                const ssize_t received = recv(client, chunk.data(), chunk.size(), 0);
+                // Client closed the connection
+                if (received == 0) {
+                    break;
+                }
+                
+                if (received == -1) {
+                    if (errno == EINTR) {
+                        continue;
+                    }
+                    break;
+                }
+                
+                buf.append(chunk.data(), static_cast<std::size_t>(received));
+
+                // Indicates the end of the HTTP headers
+                if (buf.contains("\r\n\r\n")) {
+                    break;
+                }
+            }
+
+            Result<http::Request> request = http::Request::parse(buf);
+            if (!request) {
+                close(client);
+                continue;
+            }
+
+            const http::Request& req = *request;
+
+            std::println("{} {}", http::method_name(req.method), req.target);
+
+            // TODO: send a response
             close(client);
         }
     }
